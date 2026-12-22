@@ -19,6 +19,17 @@ enum Language {
   AM
 }
 
+enum TopicProgressStatus {
+  IN_PROGRESS
+  COMPLETED
+  NEEDS_REVIEW
+}
+
+enum StudyActivityType {
+  TOPIC_STUDIED
+  TOPIC_COMPLETED
+}
+
 model User {
   id                    String                 @id @default(uuid()) @db.Uuid
   username              String                 @unique @db.VarChar(32)
@@ -29,6 +40,8 @@ model User {
   studentProfile        StudentProfile?
   refreshTokens         RefreshToken[]
   guardianConsentTokens GuardianConsentToken[]
+  topicProgresses       StudentTopicProgress[]
+  studyActivityLogs     StudyActivityLog[]
 
   @@map("users")
 }
@@ -37,6 +50,7 @@ model StudentProfile {
   userId                    String    @id @map("user_id") @db.Uuid
   grade                     Int
   preferredLanguage         Language  @default(OM) @map("preferred_language")
+  dailyGoalMinutes          Int       @default(30) @map("daily_goal_minutes")
   guardianEmail             String?   @map("guardian_email") @db.VarChar(254)
   guardianConsentVerifiedAt DateTime? @map("guardian_consent_verified_at") @db.Timestamptz(6)
   createdAt                 DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -78,4 +92,84 @@ model GuardianConsentToken {
   @@index([userId, consumedAt])
   @@index([expiresAt])
   @@map("guardian_consent_tokens")
+}
+
+model Subject {
+  id            String             @id @default(uuid()) @db.Uuid
+  code          String             @unique @db.VarChar(64)
+  grade         Int
+  nameOm        String             @map("name_om") @db.VarChar(160)
+  nameEn        String             @map("name_en") @db.VarChar(160)
+  nameAm        String             @map("name_am") @db.VarChar(160)
+  isVerifiedOeb Boolean            @default(false) @map("is_verified_oeb")
+  sortOrder     Int                @map("sort_order")
+  units         CurriculumUnit[]
+  studyLogs     StudyActivityLog[]
+
+  @@index([grade, isVerifiedOeb, sortOrder])
+  @@map("subjects")
+}
+
+model CurriculumUnit {
+  id              String            @id @default(uuid()) @db.Uuid
+  subjectId       String            @map("subject_id") @db.Uuid
+  unitNumber      Int               @map("unit_number")
+  titleOm         String?           @map("title_om") @db.VarChar(240)
+  titleEn         String            @map("title_en") @db.VarChar(240)
+  titleAm         String?           @map("title_am") @db.VarChar(240)
+  sourceBookTitle String?           @map("source_book_title") @db.VarChar(240)
+  subject         Subject           @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  topics          CurriculumTopic[]
+
+  @@unique([subjectId, unitNumber])
+  @@map("curriculum_units")
+}
+
+model CurriculumTopic {
+  id         String                 @id @default(uuid()) @db.Uuid
+  unitId     String                 @map("unit_id") @db.Uuid
+  orderIndex Int                    @map("order_index")
+  titleOm    String?                @map("title_om") @db.VarChar(240)
+  titleEn    String                 @map("title_en") @db.VarChar(240)
+  titleAm    String?                @map("title_am") @db.VarChar(240)
+  unit       CurriculumUnit         @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  progresses StudentTopicProgress[]
+  studyLogs  StudyActivityLog[]
+
+  @@unique([unitId, orderIndex])
+  @@map("curriculum_topics")
+}
+
+model StudentTopicProgress {
+  id            String              @id @default(uuid()) @db.Uuid
+  userId        String              @map("user_id") @db.Uuid
+  topicId       String              @map("topic_id") @db.Uuid
+  status        TopicProgressStatus
+  lastVisitedAt DateTime            @default(now()) @map("last_visited_at") @db.Timestamptz(6)
+  completedAt   DateTime?           @map("completed_at") @db.Timestamptz(6)
+  createdAt     DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user          User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topic         CurriculumTopic     @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, topicId])
+  @@index([userId, lastVisitedAt])
+  @@map("student_topic_progress")
+}
+
+model StudyActivityLog {
+  id              String            @id @default(uuid()) @db.Uuid
+  userId          String            @map("user_id") @db.Uuid
+  subjectId       String            @map("subject_id") @db.Uuid
+  topicId         String?           @map("topic_id") @db.Uuid
+  activityType    StudyActivityType @map("activity_type")
+  durationMinutes Int               @map("duration_minutes")
+  createdAt       DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  user            User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject         Subject           @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  topic           CurriculumTopic?  @relation(fields: [topicId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([subjectId, createdAt])
+  @@map("study_activity_logs")
 }

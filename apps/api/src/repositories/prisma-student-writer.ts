@@ -4,9 +4,22 @@ import type {
   RegistrationRecord,
   StudentWriter
 } from "../auth/registration.js";
+import type { LoginAccount, LoginReader } from "../auth/login.js";
 
-export class PrismaStudentWriter implements StudentWriter {
+export class PrismaStudentWriter implements StudentWriter, LoginReader {
   constructor(private readonly prisma: PrismaClient) {}
+
+  async findByUsername(username: string): Promise<LoginAccount | null> {
+    return this.prisma.user.findUnique({
+      where: { username },
+      select: {
+        id: true,
+        username: true,
+        passwordHash: true,
+        status: true
+      }
+    });
+  }
 
   async createStudent(
     record: RegistrationRecord

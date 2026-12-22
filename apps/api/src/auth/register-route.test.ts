@@ -2,12 +2,33 @@ import bcrypt from "bcryptjs";
 import request from "supertest";
 import { describe, expect, it, vi } from "vitest";
 import { createApp } from "../app.js";
+import type { RegistrationHandler } from "./register-route.js";
 import {
   createRegistrationService,
   type RegisteredStudent,
   type RegistrationRecord,
   type StudentWriter
 } from "./registration.js";
+
+function appWithRegistration(registerStudent: RegistrationHandler) {
+  return createApp({
+    registerStudent,
+    loginStudent: async ({ username }) => ({ id: "student-id", username }),
+    accessTokens: {
+      issue: () => "test-access-token",
+      verify: (token) => (token === "test-access-token" ? "student-id" : null)
+    },
+    getAccountStatus: async () => "ACTIVE",
+    learningRepository: {
+      getStudentGrade: async () => 7,
+      listSubjects: async () => [],
+      getSubject: async () => null,
+      recordTopicProgress: async () => null,
+      getDashboard: async () => null
+    },
+    checkDatabase: async () => {}
+  });
+}
 
 function createTestApp() {
   const records: RegistrationRecord[] = [];
@@ -22,11 +43,7 @@ function createTestApp() {
     }
   };
 
-  const app = createApp({
-    registerStudent: createRegistrationService(writer),
-    checkDatabase: async () => {}
-  });
-
+  const app = appWithRegistration(createRegistrationService(writer));
   return { app, records };
 }
 
@@ -118,10 +135,7 @@ describe("POST /api/auth/register", () => {
         throw Object.assign(new Error("unique constraint"), { code: "P2002" });
       }
     };
-    const app = createApp({
-      registerStudent: createRegistrationService(writer),
-      checkDatabase: async () => {}
-    });
+    const app = appWithRegistration(createRegistrationService(writer));
 
     const response = await request(app).post("/api/auth/register").send({
       username: "learner",
@@ -134,10 +148,9 @@ describe("POST /api/auth/register", () => {
   });
 
   it("returns a generic error when registration fails unexpectedly", async () => {
-    const app = createApp({
-      registerStudent: vi.fn().mockRejectedValue(new Error("database details")),
-      checkDatabase: async () => {}
-    });
+    const app = appWithRegistration(
+      vi.fn().mockRejectedValue(new Error("database details"))
+    );
     const consoleError = vi
       .spyOn(console, "error")
       .mockImplementation(() => {});
