@@ -1,10 +1,10 @@
-// apps/web/src/App.tsx
 import type { ReactNode } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider, useAuth } from "./features/auth/AuthContext";
 import { LoginPage } from "./features/auth/loginPage";
 import { RegisterPage } from "./features/auth/RegisterPage";
-import { Phase1HomePage } from "./features/dashboard/Phase1HomePage";
+import { SubjectDetailPage } from "./features/curriculum/SubjectDetailPage";
+import { DashboardPage } from "./features/dashboard/DashboardPage";
 import { I18nProvider, useI18n } from "./i18n/I18nContext";
 
 function ProtectedRoute({ children }: { children: ReactNode }) {
@@ -27,7 +27,15 @@ export default function App() {
               path="/"
               element={
                 <ProtectedRoute>
-                  <Phase1HomePage />
+                  <DashboardPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/subjects/:subjectId"
+              element={
+                <ProtectedRoute>
+                  <SubjectDetailPage />
                 </ProtectedRoute>
               }
             />

@@ -20,8 +20,25 @@ const translations = {
     statusActive: "Akkaawuntiin mirkanaa’eera",
     consentPending: "Mirkaneessi maatii/guddiftuu eegamaa jira.",
     verifyConsentDev: "Mirkaneessa Maatii Mirkaneessi (Qormaata Dev)",
-    phaseReady: "Boqonnaan 1 xumurameera — Boqonnaa 2 (Dashboard fi Barnoota) itti aanee dhufa.",
     loading: "Fe’amaa jira...",
+    dailyGoal: "Kaayyoo Guyyaa",
+    minutesToday: "daqiiqaa har’aa",
+    continueLearning: "Barnoota Itti Fufi",
+    resumeTopic: "Mata-duree Bani",
+    mySubjects: "Gosa Barnootaa Koo",
+    units: "Boqonnaa",
+    topicsDone: "mata-duree xumurame",
+    recentActivity: "Sochii Dhihoo",
+    noActivityYet: "Sochiin barnootaa har’aa hin jiru. Gosa barnootaa tokko filadhu!",
+    backToDashboard: "Gara Dashboard Deebi’i",
+    noUnitsYet: "Boqonnaawwan gosa barnootaa kanaa Boqonnaa 3 (PDF/Syllabus) irratti dabalamu.",
+    markInProgress: "Barachaa Jira (+10 daq)",
+    markCompleted: "Xumurameera",
+    completed: "Xumurame",
+    inProgress: "Adeemsa Irra",
+    notStarted: "Hin Jalqabamne",
+    verifiedOeb: "Sirna Barnootaa Oromiyaa (OEB)",
+    examPrepTag: "Qophii Qorumsa Kutaa 8ffaa",
   },
   EN: {
     appName: "Oromia Learning",
@@ -40,8 +57,25 @@ const translations = {
     statusActive: "Account active",
     consentPending: "Waiting for parent/guardian consent verification.",
     verifyConsentDev: "Verify Guardian Consent (Dev Test)",
-    phaseReady: "Phase 1 foundation is complete — ready for Phase 2 (Dashboard & Subjects).",
     loading: "Loading...",
+    dailyGoal: "Daily Learning Goal",
+    minutesToday: "min today",
+    continueLearning: "Continue Learning",
+    resumeTopic: "Open Topic",
+    mySubjects: "My Subjects",
+    units: "Units",
+    topicsDone: "topics completed",
+    recentActivity: "Recent Activity",
+    noActivityYet: "No study activity yet today. Pick a subject below to begin!",
+    backToDashboard: "Back to Dashboard",
+    noUnitsYet: "Chapters for this subject will be added in Phase 3 via verified PDF/syllabus ingestion.",
+    markInProgress: "Study (+10 min)",
+    markCompleted: "Mark Completed",
+    completed: "Completed",
+    inProgress: "In Progress",
+    notStarted: "Not Started",
+    verifiedOeb: "Verified Oromia Curriculum (OEB)",
+    examPrepTag: "Grade 8 Regional Exam Track",
   },
   AM: {
     appName: "የኦሮሚያ ትምህርት",
@@ -60,8 +94,25 @@ const translations = {
     statusActive: "መለያው ተረጋግጧል",
     consentPending: "የወላጅ/አሳዳጊ ፈቃድ ማረጋገጫ በመጠባበቅ ላይ ነው።",
     verifyConsentDev: "የወላጅ ፈቃድ አረጋግጥ (Dev Test)",
-    phaseReady: "ምዕራፍ 1 ተጠናቋል — ለምዕራፍ 2 (ዳሽቦርድ እና ትምህርቶች) ዝግጁ ነው።",
     loading: "በመጫን ላይ...",
+    dailyGoal: "የዕለት ትምህርት ግብ",
+    minutesToday: "ደቂቃ ዛሬ",
+    continueLearning: "ትምህርትዎን ይቀጥሉ",
+    resumeTopic: "ርዕሱን ክፈት",
+    mySubjects: "የትምህርት ዓይነቶቼ",
+    units: "ምዕራፎች",
+    topicsDone: "ርዕሶች ተጠናቀዋል",
+    recentActivity: "የቅርብ ጊዜ እንቅስቃሴ",
+    noActivityYet: "ዛሬ ምንም እንቅስቃሴ የለም። ለመጀመር ከታች አንድ ትምህርት ይምረጡ!",
+    backToDashboard: "ወደ ዳሽቦርድ ተመለስ",
+    noUnitsYet: "የዚህ ትምህርት ምዕራፎች በምዕራፍ 3 (PDF/Syllabus) ይጨመራሉ።",
+    markInProgress: "አጥና (+10 ደቂቃ)",
+    markCompleted: "ተጠናቋል",
+    completed: "ተጠናቋል",
+    inProgress: "በሂደት ላይ",
+    notStarted: "አልተጀመረም",
+    verifiedOeb: "የኦሮሚያ ትምህርት ቢሮ ሥርዓተ ትምህርት",
+    examPrepTag: "የ8ኛ ክፍል ክልላዊ ፈተና ዝግጅት",
   },
 } as const;
 
@@ -95,4 +146,13 @@ export function useI18n() {
   const ctx = useContext(I18nContext);
   if (!ctx) throw new Error("useI18n must be used within I18nProvider");
   return ctx;
+}
+
+export function pickLocalized(
+  lang: LangCode,
+  item: { nameOm?: string; nameEn?: string; nameAm?: string; titleOm?: string; titleEn?: string; titleAm?: string }
+) {
+  if (lang === "AM") return item.nameAm ?? item.titleAm ?? item.nameEn ?? item.titleEn ?? "";
+  if (lang === "EN") return item.nameEn ?? item.titleEn ?? item.nameOm ?? item.titleOm ?? "";
+  return item.nameOm ?? item.titleOm ?? item.nameEn ?? item.titleEn ?? "";
 }

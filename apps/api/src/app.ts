@@ -5,6 +5,9 @@ import helmet from "helmet";
 import { env } from "./config/env.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 import { authRouter } from "./modules/auth/auth.routes.js";
+import { curriculumRouter } from "./modules/curriculum/curriculum.routes.js";
+import { dashboardRouter } from "./modules/dashboard/dashboard.routes.js";
+import { documentsRouter } from "./modules/documents/documents.routes.js";
 import { studentsRouter } from "./modules/students/students.routes.js";
 
 export function createApp() {
@@ -22,6 +25,9 @@ export function createApp() {
 
   app.use("/api/v1/auth", authRouter);
   app.use("/api/v1/students", studentsRouter);
+  app.use("/api/v1/curriculum", curriculumRouter);
+  app.use("/api/v1/dashboard", dashboardRouter);
+  app.use("/api/v1/documents", documentsRouter);
   app.use(errorHandler);
 
   return app;

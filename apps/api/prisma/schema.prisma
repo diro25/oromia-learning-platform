@@ -19,6 +19,19 @@ enum Language {
   AM
 }
 
+enum TopicProgressStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum LearningDocumentStatus {
+  UPLOADED
+  PROCESSING
+  READY
+  FAILED
+}
+
 model User {
   id                    String                 @id @default(uuid()) @db.Uuid
   username              String                 @unique @db.VarChar(32)
@@ -29,6 +42,9 @@ model User {
   studentProfile        StudentProfile?
   refreshTokens         RefreshToken[]
   guardianConsentTokens GuardianConsentToken[]
+  topicProgresses       StudentTopicProgress[]
+  studyActivityLogs     StudyActivityLog[]
+  uploadedDocuments     LearningDocument[]
 
   @@map("users")
 }
@@ -37,6 +53,7 @@ model StudentProfile {
   userId                    String    @id @map("user_id") @db.Uuid
   grade                     Int
   preferredLanguage         Language  @default(OM) @map("preferred_language")
+  dailyGoalMinutes          Int       @default(30) @map("daily_goal_minutes")
   guardianEmail             String?   @map("guardian_email") @db.VarChar(254)
   guardianConsentVerifiedAt DateTime? @map("guardian_consent_verified_at") @db.Timestamptz(6)
   createdAt                 DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -63,6 +80,149 @@ model RefreshToken {
   @@index([familyId])
   @@index([expiresAt])
   @@map("refresh_tokens")
+}
+
+model Subject {
+  id            String             @id @default(uuid()) @db.Uuid
+  code          String             @unique @db.VarChar(32)
+  grade         Int
+  nameOm        String             @map("name_om") @db.VarChar(120)
+  nameEn        String             @map("name_en") @db.VarChar(120)
+  nameAm        String             @map("name_am") @db.VarChar(120)
+  isVerifiedOeb Boolean            @default(false) @map("is_verified_oeb")
+  sortOrder     Int                @default(0) @map("sort_order")
+  units         CurriculumUnit[]
+  activityLogs  StudyActivityLog[]
+  documents     LearningDocument[]
+
+  @@index([grade, sortOrder])
+  @@map("subjects")
+}
+
+model CurriculumUnit {
+  id              String            @id @default(uuid()) @db.Uuid
+  subjectId       String            @map("subject_id") @db.Uuid
+  unitNumber      Int               @map("unit_number")
+  titleOm         String            @map("title_om") @db.VarChar(200)
+  titleEn         String            @map("title_en") @db.VarChar(200)
+  titleAm         String            @map("title_am") @db.VarChar(200)
+  sourceBookTitle String?           @map("source_book_title") @db.VarChar(250)
+  subject         Subject           @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  topics          CurriculumTopic[]
+
+  @@unique([subjectId, unitNumber])
+  @@index([subjectId])
+  @@map("curriculum_units")
+}
+
+model CurriculumTopic {
+  id           String                 @id @default(uuid()) @db.Uuid
+  unitId       String                 @map("unit_id") @db.Uuid
+  orderIndex   Int                    @map("order_index")
+  titleOm      String                 @map("title_om") @db.VarChar(240)
+  titleEn      String                 @map("title_en") @db.VarChar(240)
+  titleAm      String                 @map("title_am") @db.VarChar(240)
+  unit         CurriculumUnit         @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  progresses   StudentTopicProgress[]
+  activityLogs StudyActivityLog[]
+
+  @@unique([unitId, orderIndex])
+  @@index([unitId])
+  @@map("curriculum_topics")
+}
+
+model StudentTopicProgress {
+  id            String              @id @default(uuid()) @db.Uuid
+  userId        String              @map("user_id") @db.Uuid
+  topicId       String              @map("topic_id") @db.Uuid
+  status        TopicProgressStatus @default(NOT_STARTED)
+  lastVisitedAt DateTime            @default(now()) @map("last_visited_at") @db.Timestamptz(6)
+  completedAt   DateTime?           @map("completed_at") @db.Timestamptz(6)
+  createdAt     DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user          User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topic         CurriculumTopic     @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, topicId])
+  @@index([userId, status])
+  @@index([topicId])
+  @@map("student_topic_progress")
+}
+
+model StudyActivityLog {
+  id              String           @id @default(uuid()) @db.Uuid
+  userId          String           @map("user_id") @db.Uuid
+  subjectId       String           @map("subject_id") @db.Uuid
+  topicId         String?          @map("topic_id") @db.Uuid
+  activityType    String           @map("activity_type") @db.VarChar(32)
+  durationMinutes Int              @map("duration_minutes")
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject         Subject          @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  topic           CurriculumTopic? @relation(fields: [topicId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([subjectId])
+  @@index([topicId])
+  @@map("study_activity_logs")
+}
+
+model LearningDocument {
+  id               String                 @id @default(uuid()) @db.Uuid
+  subjectId        String                 @map("subject_id") @db.Uuid
+  uploadedById     String                 @map("uploaded_by_id") @db.Uuid
+  title            String                 @db.VarChar(240)
+  originalFilename String                 @map("original_filename") @db.VarChar(255)
+  mimeType         String                 @map("mime_type") @db.VarChar(120)
+  sizeBytes        Int                    @map("size_bytes")
+  sha256           String                 @unique @map("sha256") @db.Char(64)
+  storagePath      String                 @map("storage_path") @db.VarChar(500)
+  status           LearningDocumentStatus @default(UPLOADED)
+  errorMessage     String?                @map("error_message")
+  createdAt        DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
+  subject          Subject                @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  uploadedBy       User                   @relation(fields: [uploadedById], references: [id], onDelete: Cascade)
+  sections         DocumentSection[]
+  chunks           DocumentChunk[]
+
+  @@index([subjectId, status])
+  @@index([uploadedById])
+  @@map("learning_documents")
+}
+
+model DocumentSection {
+  id          String          @id @default(uuid()) @db.Uuid
+  documentId  String          @map("document_id") @db.Uuid
+  orderIndex  Int             @map("order_index")
+  heading     String          @db.VarChar(300)
+  pageStart   Int?            @map("page_start")
+  pageEnd     Int?            @map("page_end")
+  slideStart  Int?            @map("slide_start")
+  slideEnd    Int?            @map("slide_end")
+  document    LearningDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  chunks      DocumentChunk[]
+
+  @@unique([documentId, orderIndex])
+  @@map("document_sections")
+}
+
+model DocumentChunk {
+  id          String          @id @default(uuid()) @db.Uuid
+  documentId  String          @map("document_id") @db.Uuid
+  sectionId   String?         @map("section_id") @db.Uuid
+  chunkIndex  Int             @map("chunk_index")
+  text        String
+  charStart   Int             @map("char_start")
+  charEnd     Int             @map("char_end")
+  pageNumber  Int?            @map("page_number")
+  slideNumber Int?            @map("slide_number")
+  document    LearningDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  section     DocumentSection? @relation(fields: [sectionId], references: [id], onDelete: SetNull)
+
+  @@unique([documentId, chunkIndex])
+  @@index([documentId])
+  @@map("document_chunks")
 }
 
 model GuardianConsentToken {
