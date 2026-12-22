@@ -1,19 +1,39 @@
-function App() {
-  return (
-    <main className="min-h-screen bg-white px-6 py-12 text-slate-900">
-      <section className="mx-auto max-w-xl rounded-2xl border border-slate-200 p-8 shadow-sm">
-        <p className="text-sm font-semibold text-[#1B7A43]">
-          Barnoota Oromiyaa
-        </p>
-        <h1 className="mt-3 text-3xl font-bold tracking-tight">
-          Baga nagaan dhuftan!
-        </h1>
-        <p className="mt-3 text-slate-600">
-          Bu’uura barnoota dijitaalaa ijaaruu jalqabneerra.
-        </p>
-      </section>
-    </main>
-  );
+// apps/web/src/App.tsx
+import type { ReactNode } from "react";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { AuthProvider, useAuth } from "./features/auth/AuthContext";
+import { LoginPage } from "./features/auth/loginPage";
+import { RegisterPage } from "./features/auth/RegisterPage";
+import { Phase1HomePage } from "./features/dashboard/Phase1HomePage";
+import { I18nProvider, useI18n } from "./i18n/I18nContext";
+
+function ProtectedRoute({ children }: { children: ReactNode }) {
+  const { user, loading } = useAuth();
+  const { t } = useI18n();
+  if (loading)
+    return <div className="p-8 text-center text-slate-600">{t.loading}</div>;
+  return user ? <>{children}</> : <Navigate to="/login" replace />;
 }
 
-export default App;
+export default function App() {
+  return (
+    <I18nProvider>
+      <AuthProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+            <Route
+              path="/"
+              element={
+                <ProtectedRoute>
+                  <Phase1HomePage />
+                </ProtectedRoute>
+              }
+            />
+          </Routes>
+        </BrowserRouter>
+      </AuthProvider>
+    </I18nProvider>
+  );
+}

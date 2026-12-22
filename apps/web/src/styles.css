@@ -1,1 +1,15 @@
 @import "tailwindcss";
+
+@theme {
+  --color-brand: #1B7A43;
+  --color-brand-hover: #156135;
+  --color-brand-soft: #E8F5EE;
+  --color-accent: #D97706;
+  --color-accent-soft: #FEF3C7;
+}
+
+body {
+  font-family: "Noto Sans", "Noto Sans Ethiopic", system-ui, -apple-system, sans-serif;
+  background-color: #f8faf8;
+  color: #0f172a;
+}
