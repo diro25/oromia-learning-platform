@@ -1,0 +1,16 @@
+{
+  "name": "oromia-learning-platform",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "overrides": {
+    "effect": "3.22.6",
+    "mysql2": "3.27.0"
+  },
+  "scripts": {
+    "dev:api": "npm run dev --workspace @oromia/api",
+    "dev:web": "npm run dev --workspace @oromia/web",
+    "build": "npm run build --workspaces --if-present"
+  }
+}
