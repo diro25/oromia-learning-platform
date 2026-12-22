@@ -27,7 +27,11 @@ const registrationSchema = z
         message: "Password must be 72 bytes or fewer."
       }),
     grade: z.number().int().min(1).max(8),
-    preferredLanguage: z.enum(["om", "en", "am"]).default("om"),
+    preferredLanguage: z.preprocess(
+      (value) =>
+        typeof value === "string" ? value.toLowerCase() : value,
+      z.enum(["om", "en", "am"]).default("om")
+    ),
     guardianEmail: z.string().trim().email().max(254).optional()
   })
   .strict()
@@ -123,7 +127,14 @@ export function createAuthRouter(
       const student = await registerStudent(parsed.data);
       response.status(201).json({
         user: student,
-        consentRequired: student.status === "PENDING_GUARDIAN_CONSENT"
+        consentRequired: student.status === "PENDING_GUARDIAN_CONSENT",
+        ...(student.status === "ACTIVE"
+          ? {
+              accessToken: issueAccessToken(student.id),
+              tokenType: "Bearer",
+              expiresIn: 900
+            }
+          : {})
       });
     } catch (error) {
       if (error instanceof UsernameTakenError) {

@@ -231,6 +231,7 @@ async function registerAndLogin(
       username: `student_grade_${grade}`,
       password: "Password123",
       grade,
+      preferredLanguage: "OM",
       ...(grade <= 6 ? { guardianEmail: "guardian@example.com" } : {})
     });
 
@@ -275,7 +276,9 @@ describe("Phase 2A dashboard and curriculum APIs", () => {
 
   it("returns the student's grade subjects and localized curriculum detail", async () => {
     const { app } = createTestSystem();
-    const { login } = await registerAndLogin(app, 7);
+    const { registration, login } = await registerAndLogin(app, 7);
+    expect(registration.body.accessToken).toEqual(expect.any(String));
+    expect(login.status).toBe(200);
     const token = login.body.accessToken as string;
 
     const subjects = await request(app)

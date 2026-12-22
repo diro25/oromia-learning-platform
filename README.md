@@ -40,8 +40,9 @@ npm run dev:api
 
 Student registration is available at `POST /api/auth/register`. It accepts a
 username, password, grade, optional language (`om`, `en`, or `am`), and guardian
-email for Grades 1–6. Those younger students remain pending guardian consent;
-registration does not sign them in or issue tokens.
+email for Grades 1–6. Language codes are case-insensitive. Those younger
+students remain pending guardian consent and receive no access token; active
+Grade 7–8 students receive a short-lived access token on registration.
 
 Students can sign in at `POST /api/v1/auth/login`. Curriculum and dashboard
 endpoints require an access token: `GET /api/v1/curriculum/subjects`,
