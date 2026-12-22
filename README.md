@@ -35,3 +35,10 @@ npm run dev:api
 ```
 
 `GET /api/health` checks both the API process and its database connection.
+
+Student registration is available at `POST /api/auth/register`. It accepts a
+username, password, grade, optional language (`om`, `en`, or `am`), and guardian
+email for Grades 1–6. Those younger students remain pending guardian consent;
+registration does not sign them in or issue tokens.
+
+Run the API test suite with `npm test --workspace @oromia/api`.
