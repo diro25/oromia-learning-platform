@@ -24,5 +24,14 @@ check; product features will be added in later steps. Build both workspaces with
 `npm run build`.
 
 The API's Prisma schema is in `apps/api/prisma/schema.prisma`. Copy
-`apps/api/.env.example` to `apps/api/.env` and set `DATABASE_URL` before running
-database migrations with `npm run db:migrate --workspace @oromia/api`.
+`apps/api/.env.example` to `apps/api/.env` and set `DATABASE_URL` to your
+PostgreSQL connection string. Generate the Prisma client and apply migrations
+before starting the API:
+
+```sh
+npm run db:generate --workspace @oromia/api
+npm run db:deploy --workspace @oromia/api
+npm run dev:api
+```
+
+`GET /api/health` checks both the API process and its database connection.
