@@ -5,6 +5,8 @@ import { LoginPage } from "./features/auth/loginPage";
 import { RegisterPage } from "./features/auth/RegisterPage";
 import { SubjectDetailPage } from "./features/curriculum/SubjectDetailPage";
 import { DashboardPage } from "./features/dashboard/DashboardPage";
+import { DocumentReaderPage } from "./features/materials/DocumentReaderPage";
+import { MaterialsPage } from "./features/materials/MaterialsPage";
 import { I18nProvider, useI18n } from "./i18n/I18nContext";
 
 function ProtectedRoute({ children }: { children: ReactNode }) {
@@ -36,6 +38,22 @@ export default function App() {
               element={
                 <ProtectedRoute>
                   <SubjectDetailPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/materials"
+              element={
+                <ProtectedRoute>
+                  <MaterialsPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/materials/:id"
+              element={
+                <ProtectedRoute>
+                  <DocumentReaderPage />
                 </ProtectedRoute>
               }
             />

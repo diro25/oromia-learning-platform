@@ -117,6 +117,12 @@ export function DashboardPage() {
               {code}
             </button>
           ))}
+          <Link
+            to="/materials"
+            className="rounded-[10px] bg-brand px-3.5 py-2 text-xs font-semibold text-white hover:bg-brand-hover"
+          >
+            {t.materialsTitle}
+          </Link>
           <Button
             variant="secondary"
             onClick={logout}

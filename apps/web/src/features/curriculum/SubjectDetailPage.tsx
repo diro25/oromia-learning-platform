@@ -7,6 +7,14 @@ import { apiFetch } from "../../lib/api";
 
 type ProgressStatus = "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED";
 
+interface SubjectMaterial {
+  id: string;
+  title: string;
+  status: "UPLOADED" | "PROCESSING" | "READY" | "FAILED";
+  mimeType: string;
+  _count: { chunks: number; sections: number };
+}
+
 interface SubjectDetail {
   id: string;
   grade: number;
@@ -36,13 +44,20 @@ export function SubjectDetailPage() {
   const { subjectId } = useParams();
   const { t, lang } = useI18n();
   const [subject, setSubject] = useState<SubjectDetail | null>(null);
+  const [materials, setMaterials] = useState<SubjectMaterial[]>([]);
   const [busyTopicId, setBusyTopicId] = useState<string | null>(null);
 
   const loadSubject = () => {
     if (!subjectId) return;
-    apiFetch<{ subject: SubjectDetail }>(
-      `/curriculum/subjects/${subjectId}`,
-    ).then((res) => setSubject(res.subject));
+    Promise.all([
+      apiFetch<{ subject: SubjectDetail }>(`/curriculum/subjects/${subjectId}`),
+      apiFetch<{ documents: SubjectMaterial[] }>(
+        `/documents?subjectId=${encodeURIComponent(subjectId)}`,
+      ),
+    ]).then(([subjectResponse, documentResponse]) => {
+      setSubject(subjectResponse.subject);
+      setMaterials(documentResponse.documents);
+    });
   };
 
   useEffect(() => {
@@ -80,10 +95,55 @@ export function SubjectDetailPage() {
         >
           ← {t.backToDashboard}
         </Link>
-        <h1 className="mt-2 text-2xl font-bold text-slate-900">
-          {pickLocalized(lang, subject)} ({t.grade} {subject.grade})
-        </h1>
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-2xl font-bold text-slate-900">
+            {pickLocalized(lang, subject)} ({t.grade} {subject.grade})
+          </h1>
+          <Link
+            to={`/materials?subjectId=${encodeURIComponent(subject.id)}&grade=${subject.grade}`}
+            className="rounded-[10px] bg-brand px-3.5 py-2 text-xs font-semibold text-white hover:bg-brand-hover"
+          >
+            {t.uploadDoc}
+          </Link>
+        </div>
       </div>
+
+      {materials.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="text-lg font-bold text-slate-900">
+            {t.materialsTitle}
+          </h2>
+          <div className="grid gap-3">
+            {materials.map((material) => (
+              <Card
+                key={material.id}
+                className="flex flex-wrap items-center justify-between gap-3"
+              >
+                <div>
+                  <p className="font-semibold text-slate-900">
+                    {material.title}
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    {material.status === "READY"
+                      ? `${material._count.chunks} ${t.chunks}`
+                      : material.status === "FAILED"
+                        ? t.statusFailed
+                        : t.statusProcessing}
+                  </p>
+                </div>
+                {material.status === "READY" && (
+                  <Link
+                    to={`/materials/${material.id}`}
+                    className="rounded-[10px] bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover"
+                  >
+                    {t.openReader}
+                  </Link>
+                )}
+              </Card>
+            ))}
+          </div>
+        </section>
+      )}
 
       {subject.units.length === 0 ? (
         <Card>

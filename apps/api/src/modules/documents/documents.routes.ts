@@ -59,9 +59,17 @@ documentsRouter.post(
         where: { sha256 },
       });
       if (existing) {
+        const reused = await prisma.learningDocument.update({
+          where: { id: existing.id },
+          data: {
+            subjectId,
+            uploadedById: req.auth!.userId,
+            title,
+          },
+        });
         return res
-          .status(existing.status === "READY" ? 200 : 202)
-          .json({ document: existing });
+          .status(reused.status === "READY" ? 200 : 202)
+          .json({ document: reused });
       }
 
       const document = await prisma.learningDocument.create({

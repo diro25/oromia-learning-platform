@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "build": "tsc --project tsconfig.json",
-    "test": "vitest run --fileParallelism=false --hookTimeout=30000",
+    "pretest": "tsx prisma/test-db.ts",
+    "test": "vitest run --config vitest.config.ts --fileParallelism=false --hookTimeout=30000",
     "coverage": "vitest run --coverage",
     "lint": "eslint src --ext .ts",
     "db:generate": "prisma generate",
