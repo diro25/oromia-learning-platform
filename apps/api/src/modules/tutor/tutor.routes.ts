@@ -25,6 +25,94 @@ const chatSchema = z.object({
 export const tutorRouter = Router();
 tutorRouter.use(requireAuth);
 
+tutorRouter.get("/quota", async (req, res, next) => {
+  try {
+    const { userId } = req.auth!;
+    const usageDate = new Date();
+    usageDate.setUTCHours(0, 0, 0, 0);
+    const usage = await prisma.aiUsageDaily.findUnique({
+      where: { userId_usageDate: { userId, usageDate } },
+      select: { tutorMessages: true, tokensConsumed: true },
+    });
+    const used = usage?.tutorMessages ?? 0;
+    res.json({
+      used,
+      limit: env.DAILY_FREE_TUTOR_LIMIT,
+      remaining: Math.max(0, env.DAILY_FREE_TUTOR_LIMIT - used),
+      tokensConsumed: usage?.tokensConsumed ?? 0,
+      resetsAt: new Date(
+        usageDate.getTime() + 24 * 60 * 60 * 1000,
+      ).toISOString(),
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+tutorRouter.get("/conversations", async (req, res, next) => {
+  try {
+    const conversations = await prisma.tutorConversation.findMany({
+      where: { studentId: req.auth!.userId },
+      orderBy: { updatedAt: "desc" },
+      take: 50,
+      select: {
+        id: true,
+        title: true,
+        language: true,
+        createdAt: true,
+        updatedAt: true,
+        _count: { select: { messages: true } },
+        messages: {
+          take: 1,
+          orderBy: { createdAt: "desc" },
+          select: { content: true, role: true, createdAt: true },
+        },
+      },
+    });
+    res.json({ conversations });
+  } catch (error) {
+    next(error);
+  }
+});
+
+tutorRouter.get("/conversations/:conversationId", async (req, res, next) => {
+  try {
+    const conversation = await prisma.tutorConversation.findFirst({
+      where: {
+        id: String(req.params.conversationId),
+        studentId: req.auth!.userId,
+      },
+      select: {
+        id: true,
+        title: true,
+        language: true,
+        createdAt: true,
+        updatedAt: true,
+        messages: {
+          orderBy: { createdAt: "asc" },
+          select: {
+            id: true,
+            role: true,
+            content: true,
+            citations: true,
+            createdAt: true,
+          },
+        },
+      },
+    });
+    if (!conversation) {
+      throw new AppError(
+        404,
+        "CONVERSATION_NOT_FOUND",
+        "Conversation not found",
+      );
+    }
+    res.json({ conversation });
+  } catch (error) {
+    next(error);
+  }
+});
+
 tutorRouter.post("/chat", async (req, res, next) => {
   try {
     const input = chatSchema.parse(req.body);

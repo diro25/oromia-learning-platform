@@ -123,6 +123,12 @@ export function DashboardPage() {
           >
             {t.materialsTitle}
           </Link>
+          <Link
+            to="/tutor"
+            className="rounded-[10px] border border-brand px-3.5 py-2 text-xs font-semibold text-brand hover:bg-brand-soft"
+          >
+            AI Tutor
+          </Link>
           <Button
             variant="secondary"
             onClick={logout}

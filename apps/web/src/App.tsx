@@ -7,6 +7,7 @@ import { SubjectDetailPage } from "./features/curriculum/SubjectDetailPage";
 import { DashboardPage } from "./features/dashboard/DashboardPage";
 import { DocumentReaderPage } from "./features/materials/DocumentReaderPage";
 import { MaterialsPage } from "./features/materials/MaterialsPage";
+import { TutorPage } from "./features/tutor/TutorPage";
 import { I18nProvider, useI18n } from "./i18n/I18nContext";
 
 function ProtectedRoute({ children }: { children: ReactNode }) {
@@ -54,6 +55,14 @@ export default function App() {
               element={
                 <ProtectedRoute>
                   <DocumentReaderPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/tutor"
+              element={
+                <ProtectedRoute>
+                  <TutorPage />
                 </ProtectedRoute>
               }
             />

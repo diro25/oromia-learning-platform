@@ -221,4 +221,61 @@ describe("Phase 4A: AI tutor", () => {
     expect(response.status).toBe(429);
     expect(response.body.error.code).toBe("DAILY_LIMIT_REACHED");
   });
+
+  it("returns quota and private conversation history for the current student", async () => {
+    const student = await registerStudent("tutor_history_g8");
+    const otherStudent = await registerStudent("tutor_history_other_g8");
+    const usageDate = new Date();
+    usageDate.setUTCHours(0, 0, 0, 0);
+    await prisma.aiUsageDaily.create({
+      data: {
+        userId: student.user.id,
+        usageDate,
+        tutorMessages: 3,
+        tokensConsumed: 90,
+      },
+    });
+    const conversation = await prisma.tutorConversation.create({
+      data: {
+        studentId: student.user.id,
+        language: "EN",
+        title: "Fractions",
+        messages: {
+          create: [
+            { role: "student", content: "Explain fractions" },
+            { role: "tutor", content: "A fraction is part of a whole." },
+          ],
+        },
+      },
+    });
+
+    const quota = await request(app)
+      .get("/api/v1/tutor/quota")
+      .set("Authorization", `Bearer ${student.accessToken}`);
+    expect(quota.status).toBe(200);
+    expect(quota.body).toMatchObject({ used: 3, tokensConsumed: 90 });
+    expect(quota.body.remaining).toBe(quota.body.limit - 3);
+
+    const history = await request(app)
+      .get("/api/v1/tutor/conversations")
+      .set("Authorization", `Bearer ${student.accessToken}`);
+    expect(history.status).toBe(200);
+    expect(history.body.conversations).toHaveLength(1);
+    expect(history.body.conversations[0]._count.messages).toBe(2);
+
+    const detail = await request(app)
+      .get(`/api/v1/tutor/conversations/${conversation.id}`)
+      .set("Authorization", `Bearer ${student.accessToken}`);
+    expect(detail.status).toBe(200);
+    expect(
+      detail.body.conversation.messages.map(
+        (message: { role: string }) => message.role,
+      ),
+    ).toEqual(["student", "tutor"]);
+
+    const forbiddenHistory = await request(app)
+      .get(`/api/v1/tutor/conversations/${conversation.id}`)
+      .set("Authorization", `Bearer ${otherStudent.accessToken}`);
+    expect(forbiddenHistory.status).toBe(404);
+  }, 30_000);
 });
