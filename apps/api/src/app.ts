@@ -2,6 +2,8 @@ import cookieParser from "cookie-parser";
 import cors from "cors";
 import express from "express";
 import helmet from "helmet";
+import compression from "compression";
+import { rateLimit } from "express-rate-limit";
 import { env } from "./config/env.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 import { authRouter } from "./modules/auth/auth.routes.js";
@@ -20,7 +22,18 @@ export function createApp() {
   const app = express();
 
   app.disable("x-powered-by");
+  app.set("trust proxy", 1);
   app.use(helmet());
+  app.use(compression());
+  app.use(
+    "/api/v1",
+    rateLimit({
+      windowMs: 60 * 1000,
+      max: env.NODE_ENV === "test" ? 1000 : 120,
+      standardHeaders: true,
+      legacyHeaders: false,
+    }),
+  );
   app.use(cors({ origin: env.CORS_ORIGIN, credentials: true }));
   app.use(cookieParser());
   app.use(express.json({ limit: "16kb" }));

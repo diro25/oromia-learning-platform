@@ -1,0 +1,15 @@
+# Replace your-domain.com with your real domain when deploying to a server.
+# Caddy automatically gets a free HTTPS certificate so Chrome shows the secure padlock!
+your-domain.com {
+    encode zstd gzip
+
+    handle /api/* {
+        reverse_proxy 127.0.0.1:3001
+    }
+
+    handle {
+        root * /var/www/oromia-learning/dist
+        try_files {path} /index.html
+        file_server
+    }
+}

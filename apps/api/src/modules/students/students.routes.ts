@@ -1,5 +1,7 @@
 // apps/api/src/modules/students/students.routes.ts
 import { Router } from "express";
+import fs from "node:fs/promises";
+import path from "node:path";
 import { prisma } from "../../config/db.js";
 import { requireAuth } from "../../middleware/auth.js";
 import { AppError } from "../../middleware/errorHandler.js";
@@ -35,6 +37,35 @@ studentsRouter.patch("/me", validateBody(updateProfileSchema), async (req, res, 
       data: req.body,
     });
     res.json({ profile });
+  } catch (err) {
+    next(err);
+  }
+});
+
+studentsRouter.delete("/me", async (req, res, next) => {
+  try {
+    const userId = req.auth!.userId;
+    const docs = await prisma.learningDocument.findMany({
+      where: { uploadedById: userId },
+      select: { storagePath: true },
+    });
+
+    await prisma.user.delete({ where: { id: userId } });
+
+    const storageRoot = path.resolve(process.cwd(), "storage");
+    for (const storagePath of new Set(docs.map((doc) => doc.storagePath))) {
+      const fullPath = path.resolve(storagePath);
+      const isStoredFile = fullPath.startsWith(`${storageRoot}${path.sep}`);
+      if (!isStoredFile) continue;
+      const stillReferenced = await prisma.learningDocument.findFirst({
+        where: { storagePath: fullPath },
+        select: { id: true },
+      });
+      if (!stillReferenced) await fs.rm(fullPath, { force: true }).catch(() => undefined);
+    }
+
+    res.clearCookie("refreshToken", { path: "/api/v1/auth" });
+    res.status(204).send();
   } catch (err) {
     next(err);
   }

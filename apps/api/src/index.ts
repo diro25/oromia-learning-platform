@@ -3,6 +3,7 @@ import { createApp } from "./app.js";
 import { env } from "./config/env.js";
 
 const app = createApp();
-app.listen(env.PORT, () => {
-  console.log(`API listening on port ${env.PORT}`);
+const host = env.NODE_ENV === "production" ? "127.0.0.1" : "0.0.0.0";
+app.listen(env.PORT, host, () => {
+  console.log(`API listening on ${host}:${env.PORT}`);
 });
