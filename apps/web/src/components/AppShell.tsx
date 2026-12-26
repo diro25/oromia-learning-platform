@@ -13,6 +13,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     { to: "/tutor", label: t.navTutor, match: (path: string) => path.startsWith("/tutor") },
     { to: "/quizzes", label: t.navQuizzes, match: (path: string) => path.startsWith("/quizzes") },
     { to: "/flashcards", label: t.navFlashcards, match: (path: string) => path.startsWith("/flashcards") },
+    { to: "/analytics", label: t.navAnalytics, match: (path: string) => path.startsWith("/analytics") || path.startsWith("/planner") },
   ];
 
   return (
@@ -37,7 +38,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </header>
       <div className="mx-auto max-w-6xl px-4 py-5">{children}</div>
-      <nav aria-label={t.navDashboard} className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-slate-200 bg-white md:hidden">
+      <nav aria-label={t.navDashboard} className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-6 border-t border-slate-200 bg-white md:hidden">
         {navItems.map((item) => {
           const active = item.match(pathname);
           return <Link key={item.to} to={item.to} className={`flex min-h-[56px] items-center justify-center px-1 text-center text-xs font-semibold ${active ? "border-t-2 border-brand bg-brand-soft/50 text-brand" : "text-slate-600"}`}>{item.label}</Link>;

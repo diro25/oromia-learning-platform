@@ -12,6 +12,8 @@ import { QuizPlayerPage } from "./features/assessments/QuizPlayerPage";
 import { QuizzesPage } from "./features/assessments/QuizzesPage";
 import { FlashcardsPage } from "./features/flashcards/FlashcardsPage";
 import { LearningPathPage } from "./features/learning-path/LearningPathPage";
+import { AnalyticsPage } from "./features/analytics/AnalyticsPage";
+import { PlannerPage } from "./features/planner/PlannerPage";
 import { I18nProvider, useI18n } from "./i18n/I18nContext";
 
 function ProtectedRoute({ children }: { children: ReactNode }) {
@@ -88,6 +90,8 @@ export default function App() {
             />
             <Route path="/flashcards" element={<ProtectedRoute><FlashcardsPage /></ProtectedRoute>} />
             <Route path="/subjects/:subjectId/path" element={<ProtectedRoute><LearningPathPage /></ProtectedRoute>} />
+            <Route path="/analytics" element={<ProtectedRoute><AnalyticsPage /></ProtectedRoute>} />
+            <Route path="/planner" element={<ProtectedRoute><PlannerPage /></ProtectedRoute>} />
           </Routes>
         </BrowserRouter>
       </AuthProvider>
