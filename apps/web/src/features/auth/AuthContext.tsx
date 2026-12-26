@@ -34,6 +34,7 @@ interface AuthValue {
     guardianEmail?: string;
   }) => Promise<void>;
   verifyDevConsent: () => Promise<void>;
+  updateProfile: (payload: { grade?: number; dailyGoalMinutes?: number }) => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -88,6 +89,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setDevConsentToken(null);
   };
 
+  const updateProfile = async (payload: { grade?: number; dailyGoalMinutes?: number }) => {
+    const response = await apiFetch<{ profile: StudentUser["profile"] }>("/students/me", {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    });
+    setUser((current) => current ? { ...current, profile: response.profile } : current);
+  };
+
   const logout = async () => {
     await apiFetch("/auth/logout", { method: "POST" });
     setAccessToken(null);
@@ -97,7 +106,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, loading, devConsentToken, login, register, verifyDevConsent, logout }}
+      value={{ user, loading, devConsentToken, login, register, verifyDevConsent, updateProfile, logout }}
     >
       {children}
     </AuthContext.Provider>

@@ -5,7 +5,7 @@ import {
   useState,
   type FormEvent,
 } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { useI18n } from "../../i18n/I18nContext";
@@ -138,13 +138,14 @@ const copy = {
 export function TutorPage() {
   const { user } = useAuth();
   const { lang } = useI18n();
+  const [searchParams] = useSearchParams();
   const text = copy[lang];
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
   const [quota, setQuota] = useState<Quota | null>(null);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [messages, setMessages] = useState<TutorMessage[]>([]);
   const [mode, setMode] = useState<TutorMode>("learn");
-  const [draft, setDraft] = useState("");
+  const [draft, setDraft] = useState(() => searchParams.get("q") ?? "");
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
@@ -223,6 +224,8 @@ export function TutorPage() {
         body: JSON.stringify({
           message,
           mode,
+          ...(searchParams.get("subjectId") ? { subjectId: searchParams.get("subjectId") } : {}),
+          ...(searchParams.get("documentId") ? { documentId: searchParams.get("documentId") } : {}),
           ...(conversationId ? { conversationId } : {}),
         }),
       });

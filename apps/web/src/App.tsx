@@ -8,6 +8,8 @@ import { DashboardPage } from "./features/dashboard/DashboardPage";
 import { DocumentReaderPage } from "./features/materials/DocumentReaderPage";
 import { MaterialsPage } from "./features/materials/MaterialsPage";
 import { TutorPage } from "./features/tutor/TutorPage";
+import { QuizPlayerPage } from "./features/assessments/QuizPlayerPage";
+import { QuizzesPage } from "./features/assessments/QuizzesPage";
 import { I18nProvider, useI18n } from "./i18n/I18nContext";
 
 function ProtectedRoute({ children }: { children: ReactNode }) {
@@ -63,6 +65,22 @@ export default function App() {
               element={
                 <ProtectedRoute>
                   <TutorPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/quizzes"
+              element={
+                <ProtectedRoute>
+                  <QuizzesPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/quizzes/:id"
+              element={
+                <ProtectedRoute>
+                  <QuizPlayerPage />
                 </ProtectedRoute>
               }
             />

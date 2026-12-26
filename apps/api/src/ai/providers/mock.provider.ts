@@ -1,65 +1,70 @@
 import type { AiProvider, StreamTutorParams } from "./types.js";
 
+function pickBestSentences(text: string, query: string): string {
+  const words = query.toLowerCase().split(/[\s,?.!;:"'()]+/).filter((word) => word.length >= 3);
+  const sentences = text
+    .split(/(?<=[.!?])\s+|\n+/)
+    .map((sentence) => sentence.trim())
+    .filter((sentence) => sentence.length >= 15);
+  if (sentences.length === 0) return text.slice(0, 350);
+  return sentences
+    .map((sentence) => ({
+      sentence,
+      hits: words.reduce((count, word) => count + (sentence.toLowerCase().includes(word) ? 1 : 0), 0),
+    }))
+    .sort((a, b) => b.hits - a.hits)
+    .slice(0, 3)
+    .map((item) => item.sentence)
+    .join(" ");
+}
+
 export class MockAiProvider implements AiProvider {
   async streamTutorReply(
     params: StreamTutorParams,
-    onChunk: (delta: string) => void
+    onChunk: (delta: string) => void,
   ): Promise<{ fullText: string; tokenUsage: number }> {
-    const firstCitation = params.citations[0];
-    const sourceLine = firstCitation
-      ? `[Source: ${firstCitation.title}${firstCitation.pageOrSlide ? `, Page/Slide ${firstCitation.pageOrSlide}` : ""}]`
+    const first = params.citations[0];
+    const second = params.citations[1];
+    const firstExcerpt = first ? pickBestSentences(first.excerpt, params.userMessage) : "";
+    const source1 = first
+      ? `[Source: ${first.title}${first.pageOrSlide ? `, Page/Slide ${first.pageOrSlide}` : ""}]`
       : null;
+    const source2 = second
+      ? `[Source: ${second.title}${second.pageOrSlide ? `, Page/Slide ${second.pageOrSlide}` : ""}]`
+      : null;
+    let reply: string;
 
-    let reply = "";
     if (params.language === "OM") {
-      reply = [
-        `**Mata-duree (Kutaa ${params.grade}):** ${params.userMessage}`,
-        "",
-        `**Ibsa:** Mee yaada kana suuta suutaan waliin haa ilaallu. ${
-          firstCitation
-            ? `Akka barruu kee keessatti ibsametti ${sourceLine}: "${firstCitation.excerpt.slice(0, 180)}..."`
-            : "Gaaffii kanaaf barruun olkaa'ame waan hin argamneef, ibsa waliigalaa irratti hundaa'ee si gargaara."
-        }`,
-        "",
-        `**Qophii hubannoo:** Yaada kana jecha keetiin gabaabsitee natti himuu dandeessaa?`,
-        "",
-        `*(Hub: Deebiin kun Mock AI mode keessatti hojjetame — yoo AI_PROVIDER=gemini ykn openai fi AI_API_KEY galchite, AI dhugaan ni hojjeta.)*`,
-      ].join("\n");
+      reply = first
+        ? [
+            `**Mata-duree (Kutaa ${params.grade}):** ${params.userMessage}`,
+            "",
+            `**Deebii Barruu Kee Irraa ${source1}:**`,
+            firstExcerpt,
+            second ? `\n**Dabalataan ${source2}:** ${pickBestSentences(second.excerpt, params.userMessage)}` : "",
+            "",
+            params.mode === "homework_help"
+              ? "**Tarkaanfii Itti Aanu:** Qabxii kana fayyadamuun yaalii kee jalqabaa natti agarsiisi—sirrii ta’uu isaa waliin ilaalla!"
+              : "**Qophii Qormaataa:** Yaada kana jecha keetiin himuu ykn shaakala gaaffii irratti gochuu barbaaddaa?",
+          ].filter(Boolean).join("\n")
+        : [
+            `**Kutaa ${params.grade} — Hubachiisa:** Gaaffii "${params.userMessage}" irratti barruun/kitaabni olkaa’ame hin argamne.`,
+            "",
+            "**Gorsa:** Deebii kitaaba Sirna Barnootaa Oromiyaa irraa argachuuf, dura **Gosa Barnootaa** ykn **Kitaaba (PDF/PPTX)** olkaa’ame filadhu ykn kitaaba kee **Kitaabota fi Barruulee** keessatti olkaa’i.",
+          ].join("\n");
     } else if (params.language === "AM") {
-      reply = [
-        `**ርዕስ (ክፍል ${params.grade}):** ${params.userMessage}`,
-        "",
-        `**ማብራሪያ:** ይህንን ሃሳብ ደረጃ በደረጃ እንመልከት። ${
-          firstCitation
-            ? `በተጫነው ሰነድ መሠረት ${sourceLine}: "${firstCitation.excerpt.slice(0, 180)}..."`
-            : "ለዚህ ጥያቄ የተገኘ የመማሪያ ሰነድ ክፍል ስለሌለ በአጠቃላይ ማብራሪያ እረዳዎታለሁ።"
-        }`,
-        "",
-        `**ግንዛቤዎን ያረጋግጡ:** ይህንን በራስዎ ቃላት በአጭሩ መግለጽ ይችላሉ?`,
-      ].join("\n");
+      reply = first
+        ? `**ርዕስ (ክፍል ${params.grade}):** ${params.userMessage}\n\n**ከተጫነው መጽሐፍ ${source1}:**\n${firstExcerpt}\n\n**የግንዛቤ ጥያቄ:** ይህንን ሃሳብ በራስዎ ቃላት ማብራራት ይችላሉ?`
+        : `**ክፍል ${params.grade}:** ለዚህ ጥያቄ የተገኘ የመጽሐፍ ክፍል የለም። እባክዎ ትምህርቱን ወይም የPDF መጽሐፉን በቅድሚያ ይምረጡ።`;
     } else {
-      reply = [
-        `**Topic (Grade ${params.grade}):** ${params.userMessage}`,
-        "",
-        `**Explanation:** Let's break this down step by step. ${
-          firstCitation
-            ? `Based on your uploaded material ${sourceLine}: "${firstCitation.excerpt.slice(0, 180)}..."`
-            : "No uploaded document excerpt matched directly, so here is a general explanation."
-        }`,
-        "",
-        `**Check your understanding:** Can you explain the main idea in one sentence in your own words?`,
-      ].join("\n");
+      reply = first
+        ? `**Topic (Grade ${params.grade}):** ${params.userMessage}\n\n**From your study material ${source1}:**\n${firstExcerpt}${
+            second ? `\n\n**Related section ${source2}:** ${pickBestSentences(second.excerpt, params.userMessage)}` : ""
+          }\n\n**Check your understanding:** Can you explain this idea in your own words or try a practice quiz?`
+        : `**Grade ${params.grade}:** No matching textbook section was found for "${params.userMessage}". Select a subject or upload your Grade ${params.grade} PDF/PPTX in Learning Materials so I can ground answers in your exact book.`;
     }
 
-    // Stream smoothly in small chunks
-    const parts = reply.match(/.{1,30}(\s|$)/gs) ?? [reply];
-    for (const part of parts) {
-      onChunk(part);
-    }
-
-    return {
-      fullText: reply,
-      tokenUsage: Math.ceil((params.userMessage.length + reply.length) / 4),
-    };
+    for (const part of reply.match(/.{1,40}(\s|$)/gs) ?? [reply]) onChunk(part);
+    return { fullText: reply, tokenUsage: Math.ceil((params.userMessage.length + reply.length) / 4) };
   }
 }

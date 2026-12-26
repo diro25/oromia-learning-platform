@@ -106,6 +106,38 @@ export async function seedCurriculum() {
     }
   }
 
+  const GRADE_6_SUBJECTS = [
+    { key: "AFAAN_OROMOO", nameOm: "Afaan Oromoo", nameEn: "Afaan Oromo", nameAm: "ኦሮምኛ", sortOrder: 1 },
+    { key: "ENGLISH", nameOm: "English", nameEn: "English", nameAm: "እንግሊዝኛ", sortOrder: 2 },
+    { key: "AMHARIC", nameOm: "Afaan Amaaraa", nameEn: "Amharic", nameAm: "አማርኛ", sortOrder: 3 },
+    { key: "MATH", nameOm: "Herrega", nameEn: "Mathematics", nameAm: "ሒሳብ", sortOrder: 4 },
+    { key: "ENV_SCIENCE", nameOm: "Saayinsii Naannoo", nameEn: "Environmental Science", nameAm: "የአካባቢ ሳይንስ", sortOrder: 5 },
+    { key: "CITIZENSHIP", nameOm: "Barnoota Lammummaa", nameEn: "Citizenship Education", nameAm: "የዜግነት ትምህርት", sortOrder: 6 },
+    { key: "ARTS", nameOm: "Og-Aartii fi Aadaa", nameEn: "Arts & Culture", nameAm: "ሥነ ጥበብ", sortOrder: 7 },
+    { key: "HPE", nameOm: "Barnoota Fayyaa fi Qaamaa", nameEn: "Health & Physical Education", nameAm: "የጤናና ሰውነት ማጎልበቻ", sortOrder: 8 },
+  ];
+  for (const subject of GRADE_6_SUBJECTS) {
+    const code = `G6_${subject.key}`;
+    await prisma.subject.upsert({
+      where: { code },
+      update: {
+        nameOm: subject.nameOm,
+        nameEn: subject.nameEn,
+        nameAm: subject.nameAm,
+        sortOrder: subject.sortOrder,
+      },
+      create: {
+        code,
+        grade: 6,
+        nameOm: subject.nameOm,
+        nameEn: subject.nameEn,
+        nameAm: subject.nameAm,
+        isVerifiedOeb: true,
+        sortOrder: subject.sortOrder,
+      },
+    });
+  }
+
   const g7English = await prisma.subject.findUnique({
     where: { code: "G7_ENGLISH" },
   });
@@ -215,7 +247,7 @@ if (
 ) {
   seedCurriculum()
     .then(async () => {
-      console.log("Verified Grade 7 & 8 Oromia subjects seeded.");
+      console.log("Verified Grade 6, 7, and 8 Oromia subjects seeded.");
       await prisma.$disconnect();
     })
     .catch(async (error) => {

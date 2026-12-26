@@ -10,6 +10,7 @@ import { dashboardRouter } from "./modules/dashboard/dashboard.routes.js";
 import { documentsRouter } from "./modules/documents/documents.routes.js";
 import { studentsRouter } from "./modules/students/students.routes.js";
 import { tutorRouter } from "./modules/tutor/tutor.routes.js";
+import { assessmentsRouter } from "./modules/assessments/assessments.routes.js";
 
 export function createApp() {
   const app = express();
@@ -30,6 +31,7 @@ export function createApp() {
   app.use("/api/v1/dashboard", dashboardRouter);
   app.use("/api/v1/documents", documentsRouter);
   app.use("/api/v1/tutor", tutorRouter);
+  app.use("/api/v1/quizzes", assessmentsRouter);
   app.use(errorHandler);
 
   return app;

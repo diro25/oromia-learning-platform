@@ -32,6 +32,26 @@ enum LearningDocumentStatus {
   FAILED
 }
 
+enum QuestionType {
+  MCQ
+  TRUE_FALSE
+  FILL_BLANK
+  SHORT_ANSWER
+}
+
+enum QuestionVerificationStatus {
+  VERIFIED_OEB
+  DOCUMENT_GROUNDED
+  PRACTICE_DRAFT
+}
+
+enum QuizType {
+  PRACTICE
+  TOPIC_REVIEW
+  EXAM_PREP
+  MOCK_EXAM
+}
+
 model User {
   id                    String                 @id @default(uuid()) @db.Uuid
   username              String                 @unique @db.VarChar(32)
@@ -47,6 +67,8 @@ model User {
   uploadedDocuments     LearningDocument[]
   conversations         TutorConversation[]
   aiUsageDaily          AiUsageDaily[]
+  quizzes               Quiz[]
+  quizAttempts          QuizAttempt[]
 
   @@map("users")
 }
@@ -97,6 +119,8 @@ model Subject {
   activityLogs  StudyActivityLog[]
   documents     LearningDocument[]
   conversations TutorConversation[]
+  questions     Question[]
+  quizzes       Quiz[]
 
   @@index([grade, sortOrder])
   @@map("subjects")
@@ -128,6 +152,8 @@ model CurriculumTopic {
   unit         CurriculumUnit         @relation(fields: [unitId], references: [id], onDelete: Cascade)
   progresses   StudentTopicProgress[]
   activityLogs StudyActivityLog[]
+  questions    Question[]
+  quizzes      Quiz[]
 
   @@unique([unitId, orderIndex])
   @@index([unitId])
@@ -189,6 +215,8 @@ model LearningDocument {
   sections         DocumentSection[]
   chunks           DocumentChunk[]
   conversations    TutorConversation[]
+  questions        Question[]
+  quizzes          Quiz[]
 
   @@index([subjectId, status])
   @@index([uploadedById])
@@ -289,4 +317,69 @@ model AiUsageDaily {
 
   @@unique([userId, usageDate])
   @@map("ai_usage_daily")
+}
+
+model Question {
+  id                 String                    @id @default(uuid()) @db.Uuid
+  subjectId          String                    @map("subject_id") @db.Uuid
+  topicId            String?                   @map("topic_id") @db.Uuid
+  documentId         String?                   @map("document_id") @db.Uuid
+  grade              Int
+  language           Language
+  type               QuestionType
+  difficulty         Int                       @default(2)
+  prompt             String                    @db.Text
+  options            Json?
+  correctAnswer      Json                      @map("correct_answer")
+  explanation        String                    @db.Text
+  misconceptionNotes Json?                     @map("misconception_notes")
+  verificationStatus QuestionVerificationStatus @default(PRACTICE_DRAFT) @map("verification_status")
+  createdAt          DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
+  subject            Subject                   @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  topic              CurriculumTopic?          @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  document           LearningDocument?         @relation(fields: [documentId], references: [id], onDelete: SetNull)
+
+  @@index([subjectId, grade, createdAt])
+  @@index([topicId])
+  @@index([documentId])
+  @@map("questions")
+}
+
+model Quiz {
+  id         String      @id @default(uuid()) @db.Uuid
+  studentId  String      @map("student_id") @db.Uuid
+  subjectId  String      @map("subject_id") @db.Uuid
+  topicId    String?     @map("topic_id") @db.Uuid
+  documentId String?     @map("document_id") @db.Uuid
+  title      String      @db.VarChar(200)
+  grade      Int
+  language   Language
+  quizType   QuizType    @default(PRACTICE) @map("quiz_type")
+  questionIds String[]   @map("question_ids") @db.Uuid
+  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  student    User        @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  subject    Subject     @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  topic      CurriculumTopic? @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  document   LearningDocument? @relation(fields: [documentId], references: [id], onDelete: SetNull)
+  attempts   QuizAttempt[]
+
+  @@index([studentId, createdAt])
+  @@map("quizzes")
+}
+
+model QuizAttempt {
+  id             String   @id @default(uuid()) @db.Uuid
+  quizId         String   @map("quiz_id") @db.Uuid
+  studentId      String   @map("student_id") @db.Uuid
+  scorePct       Int      @map("score_pct")
+  correctCount   Int      @map("correct_count")
+  totalQuestions Int      @map("total_questions")
+  answers        Json
+  completedAt    DateTime @default(now()) @map("completed_at") @db.Timestamptz(6)
+  quiz           Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  student        User     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId, completedAt])
+  @@index([quizId, completedAt])
+  @@map("quiz_attempts")
 }
