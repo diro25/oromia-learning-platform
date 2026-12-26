@@ -81,6 +81,7 @@ model User {
   topicMasteries        TopicMastery[]
   flashcards            Flashcard[]
   flashcardReviews      FlashcardReviewState[]
+  studyTasks            StudyTask[]
 
   @@map("users")
 }
@@ -135,6 +136,7 @@ model Subject {
   quizzes       Quiz[]
   masteries     SubjectMastery[]
   flashcards    Flashcard[]
+  studyTasks    StudyTask[]
 
   @@index([grade, sortOrder])
   @@map("subjects")
@@ -467,4 +469,21 @@ model FlashcardReviewState {
   @@unique([studentId, flashcardId])
   @@index([studentId, nextReviewAt])
   @@map("flashcard_review_states")
+}
+
+model StudyTask {
+  id           String    @id @default(uuid()) @db.Uuid
+  studentId    String    @map("student_id") @db.Uuid
+  subjectId    String?   @map("subject_id") @db.Uuid
+  title        String    @db.VarChar(200)
+  taskType     String    @map("task_type") @db.VarChar(32)
+  scheduledFor DateTime  @map("scheduled_for") @db.Timestamptz(6)
+  durationMin  Int       @default(20) @map("duration_min")
+  isCompleted  Boolean   @default(false) @map("is_completed")
+  completedAt  DateTime? @map("completed_at") @db.Timestamptz(6)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  student      User      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  subject      Subject?  @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+  @@index([studentId, scheduledFor])
+  @@map("study_tasks")
 }
