@@ -12,7 +12,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     { to: "/materials", label: t.navBooks, match: (path: string) => path.startsWith("/materials") },
     { to: "/tutor", label: t.navTutor, match: (path: string) => path.startsWith("/tutor") },
     { to: "/quizzes", label: t.navQuizzes, match: (path: string) => path.startsWith("/quizzes") },
-    { to: "/flashcards", label: "Cards", match: (path: string) => path.startsWith("/flashcards") },
+    { to: "/flashcards", label: t.navFlashcards, match: (path: string) => path.startsWith("/flashcards") },
   ];
 
   return (

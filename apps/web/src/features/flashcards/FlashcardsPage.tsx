@@ -1,38 +1,283 @@
-import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useEffect, useState, type FormEvent } from "react";
+import { AppShell } from "../../components/AppShell";
+import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
+import { Input } from "../../components/Input";
 import { pickLocalized, useI18n } from "../../i18n/I18nContext";
 import { apiFetch } from "../../lib/api";
 
-type Subject = { id: string; nameOm: string; nameEn: string; nameAm: string };
-type Flashcard = { id: string; frontText: string; backText: string; hint: string | null };
-const words = {
-  EN: { title: "Flashcards", intro: "Review due cards with spaced practice.", flip: "Show answer", due: "Due cards only", empty: "No cards to review yet.", rate: "How well did you recall it?", back: "Back to dashboard", all: "All subjects" },
-  OM: { title: "Kaardii Shaakalaa", intro: "Kaardii yeroo isaa ga’e irra deebi’i.", flip: "Deebii ilaali", due: "Kaardii yeroo isaa ga’e qofa", empty: "Kaardiin irra deebi’amu hin jiru.", rate: "Deebii akkamitti yaadatte?", back: "Gara dashboard deebi’i", all: "Barnoota hunda" },
-  AM: { title: "የማስታወሻ ካርዶች", intro: "የደረሱ ካርዶችን በየጊዜው ይገምግሙ።", flip: "መልሱን አሳይ", due: "የደረሱ ካርዶች ብቻ", empty: "ለመገምገም ካርድ የለም።", rate: "ምን ያህል አስታወሱ?", back: "ወደ ዳሽቦርድ ተመለስ", all: "ሁሉም ትምህርቶች" },
-};
+interface SubjectOption {
+  id: string;
+  nameOm: string;
+  nameEn: string;
+  nameAm: string;
+}
+
+interface DocOption {
+  id: string;
+  title: string;
+  status?: string;
+  processingStatus?: string;
+}
+
+interface FlashcardItem {
+  id: string;
+  subjectId: string;
+  frontText: string;
+  backText: string;
+  hint: string | null;
+  reviewStates: Array<{ intervalDays: number; nextReviewAt: string }>;
+}
 
 export function FlashcardsPage() {
-  const { lang } = useI18n(); const t = words[lang];
-  const [params, setParams] = useSearchParams();
-  const subjectId = params.get("subjectId") ?? ""; const due = params.get("due") !== "false";
-  const [subjects, setSubjects] = useState<Subject[]>([]); const [cards, setCards] = useState<Flashcard[]>([]);
-  const [revealed, setRevealed] = useState(false); const [error, setError] = useState("");
-  useEffect(() => { apiFetch<{ subjects: Subject[] }>("/curriculum/subjects").then((r) => setSubjects(r.subjects)).catch(() => setError("Could not load subjects")); }, []);
+  const { t, lang } = useI18n();
+
+  const [cards, setCards] = useState<FlashcardItem[]>([]);
+  const [subjects, setSubjects] = useState<SubjectOption[]>([]);
+  const [docs, setDocs] = useState<DocOption[]>([]);
+
+  const [dueOnly, setDueOnly] = useState(true);
+  const [index, setIndex] = useState(0);
+  const [flipped, setFlipped] = useState(false);
+
+  const [subjectId, setSubjectId] = useState("");
+  const [frontText, setFrontText] = useState("");
+  const [backText, setBackText] = useState("");
+  const [docId, setDocId] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+
+  const loadCards = async (onlyDue = dueOnly) => {
+    const res = await apiFetch<{ flashcards: FlashcardItem[] }>(`/flashcards?due=${onlyDue}`);
+    setCards(res.flashcards);
+    setIndex(0);
+    setFlipped(false);
+  };
+
   useEffect(() => {
-    const query = new URLSearchParams(); if (subjectId) query.set("subjectId", subjectId); if (due) query.set("due", "true");
-    apiFetch<{ flashcards: Flashcard[] }>(`/flashcards${query.size ? `?${query}` : ""}`).then((r) => { setCards(r.flashcards); setRevealed(false); }).catch((e: unknown) => setError(e instanceof Error ? e.message : "Could not load flashcards"));
-  }, [subjectId, due]);
-  const card = cards[0];
-  async function review(quality: number) {
-    if (!card) return;
-    try { await apiFetch(`/flashcards/${card.id}/review`, { method: "POST", body: JSON.stringify({ quality }) }); setCards((current) => current.slice(1)); setRevealed(false); }
-    catch (e) { setError(e instanceof Error ? e.message : "Could not save review"); }
+    Promise.allSettled([
+      loadCards(true),
+      apiFetch<{ subjects: SubjectOption[] }>("/curriculum/subjects").then((r) => {
+        setSubjects(r.subjects);
+        if (r.subjects[0]) setSubjectId(r.subjects[0].id);
+      }),
+      apiFetch<{ documents?: DocOption[]; learningDocuments?: DocOption[] }>("/documents").then((r) => {
+        const ready = (r.documents ?? r.learningDocuments ?? []).filter(
+          (d) => (d.status ?? d.processingStatus) === "READY"
+        );
+        setDocs(ready);
+        if (ready[0]) setDocId(ready[0].id);
+      }),
+    ]);
+  }, []);
+
+  async function submitReview(quality: 1 | 3 | 4 | 5) {
+    const card = cards[index];
+    if (!card || busy) return;
+    setBusy(true);
+    try {
+      const res = await apiFetch<{ review: { intervalDays: number } }>(`/flashcards/${card.id}/review`, {
+        method: "POST",
+        body: JSON.stringify({ quality }),
+      });
+      setMessage(`${t.nextReviewIn} ${res.review.intervalDays} ${t.daysWord}`);
+      setFlipped(false);
+      if (dueOnly) {
+        const remaining = cards.filter((c) => c.id !== card.id);
+        setCards(remaining);
+        setIndex(0);
+      } else {
+        setIndex((i) => (i + 1 < cards.length ? i + 1 : 0));
+      }
+    } finally {
+      setBusy(false);
+    }
   }
-  return <main className="mx-auto max-w-3xl space-y-5 py-4">
-    <div><Link to="/" className="text-sm font-semibold text-brand hover:underline">← {t.back}</Link><h1 className="mt-2 text-2xl font-bold">{t.title}</h1><p className="text-sm text-slate-600">{t.intro}</p></div>
-    <div className="flex flex-wrap items-center justify-between gap-3"><select aria-label="Subject" value={subjectId} onChange={(e) => setParams((old) => { const next = new URLSearchParams(old); e.target.value ? next.set("subjectId", e.target.value) : next.delete("subjectId"); return next; })} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"><option value="">{t.all}</option>{subjects.map((s) => <option key={s.id} value={s.id}>{pickLocalized(lang, s)}</option>)}</select><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={due} onChange={(e) => setParams((old) => { const next = new URLSearchParams(old); e.target.checked ? next.delete("due") : next.set("due", "false"); return next; })} />{t.due}</label></div>
-    {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-    {!card ? <Card className="p-8 text-center text-slate-600">{t.empty}</Card> : <Card className="space-y-5 p-6 sm:p-9"><p className="text-right text-xs text-slate-500">{cards.length} left</p><div className="flex min-h-56 items-center justify-center rounded-2xl border border-brand/15 bg-brand-soft/40 p-6 text-center" aria-live="polite"><p className="text-xl font-semibold leading-relaxed">{revealed ? card.backText : card.frontText}</p></div>{!revealed ? <button onClick={() => setRevealed(true)} className="w-full rounded-xl bg-brand px-4 py-3 font-semibold text-white hover:bg-brand-hover">{t.flip}</button> : <><p className="text-center text-sm font-medium text-slate-600">{t.rate}</p><div className="grid grid-cols-3 gap-2 sm:grid-cols-6">{[0,1,2,3,4,5].map((quality) => <button key={quality} onClick={() => void review(quality)} className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold hover:border-brand hover:bg-brand-soft" aria-label={`Recall quality ${quality}`}>{quality}<span className="block text-[10px] font-normal">{quality < 3 ? "Again" : quality < 5 ? "Good" : "Easy"}</span></button>)}</div></>}</Card>}
-  </main>;
+
+  async function onCreateCard(e: FormEvent) {
+    e.preventDefault();
+    if (!subjectId) return;
+    setBusy(true);
+    setMessage("");
+    try {
+      await apiFetch("/flashcards", {
+        method: "POST",
+        body: JSON.stringify({ subjectId, frontText, backText, language: lang }),
+      });
+      setFrontText("");
+      setBackText("");
+      await loadCards();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onGenerateFromBook() {
+    if (!docId || busy) return;
+    setBusy(true);
+    setMessage("");
+    try {
+      const res = await apiFetch<{ createdCount: number }>("/flashcards/generate", {
+        method: "POST",
+        body: JSON.stringify({ documentId: docId, limit: 8 }),
+      });
+      setMessage(`+${res.createdCount} ${t.navFlashcards}`);
+      await loadCards();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const currentCard = cards[index];
+
+  return (
+    <AppShell>
+      <div className="space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900">{t.flashcardsTitle}</h1>
+            <p className="text-sm text-slate-600">{t.flashcardsDesc}</p>
+          </div>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setDueOnly(true);
+                void loadCards(true);
+              }}
+              className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold ${
+                dueOnly ? "bg-brand text-white" : "border border-slate-300 bg-white text-slate-700"
+              }`}
+            >
+              {t.dueCards}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setDueOnly(false);
+                void loadCards(false);
+              }}
+              className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold ${
+                !dueOnly ? "bg-brand text-white" : "border border-slate-300 bg-white text-slate-700"
+              }`}
+            >
+              {t.allCards}
+            </button>
+          </div>
+        </div>
+
+        {message && (
+          <Card className="border-emerald-200 bg-brand-soft py-3 text-sm font-semibold text-brand">
+            {message}
+          </Card>
+        )}
+
+        {/* Flip Card Player */}
+        <Card className="space-y-4">
+          {!currentCard ? (
+            <p className="py-8 text-center text-sm text-slate-600">{t.noFlashcardsDue}</p>
+          ) : (
+            <>
+              <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
+                <span>
+                  {index + 1} / {cards.length}
+                </span>
+                <span>{flipped ? t.cardBack : t.cardFront}</span>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setFlipped((f) => !f)}
+                className="min-h-[180px] w-full cursor-pointer rounded-xl border-2 border-dashed border-brand/40 bg-brand-soft/30 p-6 text-center transition hover:bg-brand-soft/60"
+              >
+                <p className="text-lg font-semibold text-slate-900">
+                  {flipped ? currentCard.backText : currentCard.frontText}
+                </p>
+                <p className="mt-3 text-xs text-slate-500">{t.tapToFlip}</p>
+              </button>
+
+              {flipped && (
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  <Button variant="secondary" disabled={busy} onClick={() => submitReview(1)} className="text-xs">
+                    {t.recallForgot}
+                  </Button>
+                  <Button variant="secondary" disabled={busy} onClick={() => submitReview(3)} className="text-xs">
+                    {t.recallHard}
+                  </Button>
+                  <Button disabled={busy} onClick={() => submitReview(4)} className="text-xs">
+                    {t.recallGood}
+                  </Button>
+                  <Button disabled={busy} onClick={() => submitReview(5)} className="text-xs">
+                    {t.recallEasy}
+                  </Button>
+                </div>
+              )}
+            </>
+          )}
+        </Card>
+
+        {/* Generate from Book + Create Manually */}
+        <div className="grid gap-4 md:grid-cols-2">
+          <Card className="space-y-3">
+            <h2 className="text-base font-bold text-slate-900">{t.generateFromBook}</h2>
+            {docs.length === 0 ? (
+              <p className="text-sm text-slate-600">{t.noDocsYet}</p>
+            ) : (
+              <>
+                <select
+                  value={docId}
+                  onChange={(e) => setDocId(e.target.value)}
+                  className="min-h-[44px] w-full rounded-[10px] border border-slate-300 bg-white px-3 text-sm"
+                >
+                  {docs.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.title}
+                    </option>
+                  ))}
+                </select>
+                <Button onClick={onGenerateFromBook} disabled={busy || !docId} className="w-full text-sm">
+                  {t.generateFromBook}
+                </Button>
+              </>
+            )}
+          </Card>
+
+          <Card className="space-y-3">
+            <h2 className="text-base font-bold text-slate-900">{t.createFlashcard}</h2>
+            <form onSubmit={onCreateCard} className="space-y-3">
+              <select
+                value={subjectId}
+                onChange={(e) => setSubjectId(e.target.value)}
+                className="min-h-[44px] w-full rounded-[10px] border border-slate-300 bg-white px-3 text-sm"
+                required
+              >
+                {subjects.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {pickLocalized(lang, s)}
+                  </option>
+                ))}
+              </select>
+              <Input
+                id="frontText"
+                label={t.cardFront}
+                value={frontText}
+                onChange={(e) => setFrontText(e.target.value)}
+                required
+              />
+              <Input
+                id="backText"
+                label={t.cardBack}
+                value={backText}
+                onChange={(e) => setBackText(e.target.value)}
+                required
+              />
+              <Button type="submit" disabled={busy} className="w-full text-sm">
+                {t.createFlashcard}
+              </Button>
+            </form>
+          </Card>
+        </div>
+      </div>
+    </AppShell>
+  );
 }
