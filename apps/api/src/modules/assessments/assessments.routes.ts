@@ -7,6 +7,7 @@ import { AppError } from "../../middleware/errorHandler.js";
 import { validateBody } from "../../middleware/validate.js";
 import { gradeAnswer } from "./grader.js";
 import { ensureStarterBankForSubject, generateQuestionsFromDocument } from "./questionBank.js";
+import { recordQuizMastery } from "../learning-path/mastery.js";
 
 export const assessmentsRouter = Router();
 assessmentsRouter.use(requireAuth);
@@ -208,6 +209,7 @@ assessmentsRouter.post("/:id/submit", validateBody(submitQuizSchema), async (req
           durationMinutes: Math.max(5, totalQuestions * 2),
         },
       });
+      await recordQuizMastery(tx, { userId, subjectId: quiz.subjectId, topicId: quiz.topicId, scorePct });
       return saved;
     });
     res.json({ attempt, results });

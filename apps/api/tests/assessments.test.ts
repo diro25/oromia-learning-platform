@@ -56,6 +56,12 @@ describe("Phase 5A: Assessment Engine & Grading", () => {
     expect(submitted.status).toBe(200);
     expect(submitted.body.attempt.scorePct).toBe(100);
     expect(submitted.body.results[0].explanation).toBeDefined();
+    const mastery = await prisma.subjectMastery.findUnique({
+      where: { studentId_subjectId: { studentId: studentA.body.user.id, subjectId: math!.id } },
+    });
+    expect(mastery?.attemptsCount).toBe(1);
+    expect(mastery?.masteryScore).toBe(20);
+    expect(mastery?.level).toBe("DEVELOPING");
 
     const dashboard = await request(app).get("/api/v1/dashboard")
       .set("Authorization", `Bearer ${studentA.body.accessToken}`);

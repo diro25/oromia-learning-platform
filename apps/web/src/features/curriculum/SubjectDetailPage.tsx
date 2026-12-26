@@ -105,6 +105,7 @@ export function SubjectDetailPage() {
           >
             {t.uploadDoc}
           </Link>
+          <Link to={`/subjects/${subject.id}/path`} className="rounded-[10px] border border-brand px-3.5 py-2 text-xs font-semibold text-brand hover:bg-brand-soft">Learning path</Link>
         </div>
       </div>
 

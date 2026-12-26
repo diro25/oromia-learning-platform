@@ -11,6 +11,8 @@ import { documentsRouter } from "./modules/documents/documents.routes.js";
 import { studentsRouter } from "./modules/students/students.routes.js";
 import { tutorRouter } from "./modules/tutor/tutor.routes.js";
 import { assessmentsRouter } from "./modules/assessments/assessments.routes.js";
+import { flashcardsRouter } from "./modules/flashcards/flashcards.routes.js";
+import { learningPathRouter } from "./modules/learning-path/learningPath.routes.js";
 
 export function createApp() {
   const app = express();
@@ -32,6 +34,8 @@ export function createApp() {
   app.use("/api/v1/documents", documentsRouter);
   app.use("/api/v1/tutor", tutorRouter);
   app.use("/api/v1/quizzes", assessmentsRouter);
+  app.use("/api/v1/learning-path", learningPathRouter);
+  app.use("/api/v1/flashcards", flashcardsRouter);
   app.use(errorHandler);
 
   return app;

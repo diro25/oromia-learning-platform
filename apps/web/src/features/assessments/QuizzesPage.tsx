@@ -35,6 +35,7 @@ export function QuizzesPage() {
   const [searchParams] = useSearchParams();
   const requestedSubjectId = searchParams.get("subjectId");
   const requestedDocumentId = searchParams.get("documentId");
+  const requestedTopicId = searchParams.get("topicId");
   const grade = user?.profile?.grade ?? 7;
   const [subjects, setSubjects] = useState<SubjectOption[]>([]);
   const [documents, setDocuments] = useState<DocumentOption[]>([]);
@@ -89,6 +90,7 @@ export function QuizzesPage() {
         method: "POST",
         body: JSON.stringify({
           subjectId,
+          ...(requestedTopicId ? { topicId: requestedTopicId } : {}),
           ...(documentId ? { documentId } : {}),
           quizType,
           questionCount,

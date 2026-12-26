@@ -52,6 +52,14 @@ enum QuizType {
   MOCK_EXAM
 }
 
+enum MasteryLevel {
+  NOT_STARTED
+  DEVELOPING
+  APPROACHING
+  PROFICIENT
+  MASTERED
+}
+
 model User {
   id                    String                 @id @default(uuid()) @db.Uuid
   username              String                 @unique @db.VarChar(32)
@@ -69,6 +77,10 @@ model User {
   aiUsageDaily          AiUsageDaily[]
   quizzes               Quiz[]
   quizAttempts          QuizAttempt[]
+  subjectMasteries      SubjectMastery[]
+  topicMasteries        TopicMastery[]
+  flashcards            Flashcard[]
+  flashcardReviews      FlashcardReviewState[]
 
   @@map("users")
 }
@@ -121,6 +133,8 @@ model Subject {
   conversations TutorConversation[]
   questions     Question[]
   quizzes       Quiz[]
+  masteries     SubjectMastery[]
+  flashcards    Flashcard[]
 
   @@index([grade, sortOrder])
   @@map("subjects")
@@ -154,6 +168,9 @@ model CurriculumTopic {
   activityLogs StudyActivityLog[]
   questions    Question[]
   quizzes      Quiz[]
+  prerequisiteIds String[]          @default([]) @map("prerequisite_ids") @db.Uuid
+  masteries    TopicMastery[]
+  flashcards   Flashcard[]
 
   @@unique([unitId, orderIndex])
   @@index([unitId])
@@ -217,6 +234,7 @@ model LearningDocument {
   conversations    TutorConversation[]
   questions        Question[]
   quizzes          Quiz[]
+  flashcards       Flashcard[]
 
   @@index([subjectId, status])
   @@index([uploadedById])
@@ -382,4 +400,71 @@ model QuizAttempt {
   @@index([studentId, completedAt])
   @@index([quizId, completedAt])
   @@map("quiz_attempts")
+}
+
+model SubjectMastery {
+  id              String       @id @default(uuid()) @db.Uuid
+  studentId       String       @map("student_id") @db.Uuid
+  subjectId       String       @map("subject_id") @db.Uuid
+  attemptsCount   Int          @default(0) @map("attempts_count")
+  accuracyEwma    Float        @default(0) @map("accuracy_ewma")
+  masteryScore    Float        @default(0) @map("mastery_score")
+  level           MasteryLevel @default(NOT_STARTED)
+  lastPracticedAt DateTime?    @map("last_practiced_at") @db.Timestamptz(6)
+  student         User         @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  subject         Subject      @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  @@unique([studentId, subjectId])
+  @@map("subject_masteries")
+}
+
+model TopicMastery {
+  id              String       @id @default(uuid()) @db.Uuid
+  studentId       String       @map("student_id") @db.Uuid
+  topicId         String       @map("topic_id") @db.Uuid
+  attemptsCount   Int          @default(0) @map("attempts_count")
+  accuracyEwma    Float        @default(0) @map("accuracy_ewma")
+  masteryScore    Float        @default(0) @map("mastery_score")
+  level           MasteryLevel @default(NOT_STARTED)
+  lastPracticedAt DateTime?    @map("last_practiced_at") @db.Timestamptz(6)
+  student         User            @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  topic           CurriculumTopic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  @@unique([studentId, topicId])
+  @@map("topic_masteries")
+}
+
+model Flashcard {
+  id         String   @id @default(uuid()) @db.Uuid
+  ownerId    String?  @map("owner_id") @db.Uuid
+  subjectId  String   @map("subject_id") @db.Uuid
+  topicId    String?  @map("topic_id") @db.Uuid
+  documentId String?  @map("document_id") @db.Uuid
+  grade      Int
+  language   Language @default(OM)
+  frontText  String   @map("front_text") @db.Text
+  backText   String   @map("back_text") @db.Text
+  hint       String?  @db.VarChar(300)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  owner        User?                  @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  subject      Subject                @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  topic        CurriculumTopic?       @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  document     LearningDocument?      @relation(fields: [documentId], references: [id], onDelete: SetNull)
+  reviewStates FlashcardReviewState[]
+  @@index([ownerId, subjectId])
+  @@map("flashcards")
+}
+
+model FlashcardReviewState {
+  id             String    @id @default(uuid()) @db.Uuid
+  studentId      String    @map("student_id") @db.Uuid
+  flashcardId    String    @map("flashcard_id") @db.Uuid
+  easeFactor     Float     @default(2.5) @map("ease_factor")
+  intervalDays   Int       @default(0) @map("interval_days")
+  repetitions    Int       @default(0)
+  nextReviewAt   DateTime  @default(now()) @map("next_review_at") @db.Timestamptz(6)
+  lastReviewedAt DateTime? @map("last_reviewed_at") @db.Timestamptz(6)
+  student   User      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  flashcard Flashcard @relation(fields: [flashcardId], references: [id], onDelete: Cascade)
+  @@unique([studentId, flashcardId])
+  @@index([studentId, nextReviewAt])
+  @@map("flashcard_review_states")
 }
