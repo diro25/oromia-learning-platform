@@ -1,0 +1,15 @@
+[Unit]
+Description=Oromia Learning Platform API
+After=network.target postgresql.service
+
+[Service]
+Type=simple
+User=www-data
+WorkingDirectory=/opt/oromia-learning-platform/apps/api
+EnvironmentFile=/opt/oromia-learning-platform/apps/api/.env
+ExecStart=/usr/bin/node /opt/oromia-learning-platform/apps/api/dist/index.js
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -1,5 +1,5 @@
-# Replace your-domain.com with your real domain when deploying to a server.
-# Caddy automatically gets a free HTTPS certificate so Chrome shows the secure padlock!
+# Replace your-domain.com with your real domain (e.g., barnoota.org).
+# Caddy automatically gets & renews a free HTTPS SSL certificate (green padlock!).
 your-domain.com {
     encode zstd gzip
 

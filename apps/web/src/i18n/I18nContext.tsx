@@ -144,6 +144,8 @@ const translations = {
     booksBankTitle: "Kuusaa Kitaabotaa (Books Bank)",
     booksWord: "kitaaba",
     studyShort: "Baradhu",
+    syncChapters: "Boqonnaawwan Galchi",
+    chaptersSynced: "Boqonnaawwan dabalaman",
   },
   EN: {
     appName: "Oromia Learning",
@@ -287,6 +289,8 @@ const translations = {
     booksBankTitle: "Books Bank",
     booksWord: "books",
     studyShort: "Open",
+    syncChapters: "Sync Chapters",
+    chaptersSynced: "Chapters synced",
   },
   AM: {
     appName: "የኦሮሚያ ትምህርት",
@@ -427,6 +431,8 @@ const translations = {
     booksBankTitle: "የመጻሕፍት ባንክ",
     booksWord: "መጻሕፍት",
     studyShort: "ክፈት",
+    syncChapters: "ምዕራፎችን አስገባ",
+    chaptersSynced: "የተገናኙ ምዕራፎች",
   },
 } as const;
 
