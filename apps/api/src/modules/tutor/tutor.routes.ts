@@ -231,10 +231,33 @@ tutorRouter.post("/chat", async (req, res, next) => {
           ? subject.nameAm
           : subject.nameEn
       : undefined;
+    const [gradeSubjects, gradeBooks] = await Promise.all([
+      prisma.subject.findMany({
+        where: { grade: student.studentProfile.grade },
+        orderBy: { sortOrder: "asc" },
+        select: { nameOm: true, nameEn: true, nameAm: true },
+      }),
+      prisma.learningDocument.findMany({
+        where: {
+          status: "READY",
+          subject: { grade: student.studentProfile.grade },
+          OR: [{ uploadedById: userId }, { subject: { isVerifiedOeb: true } }],
+        },
+        orderBy: { title: "asc" },
+        select: { title: true },
+        take: 15,
+      }),
+    ]);
+    const verifiedSubjects = gradeSubjects.map((s) =>
+      language === "OM" ? s.nameOm : language === "AM" ? s.nameAm : s.nameEn,
+    );
+    const availableBooks = gradeBooks.map((book) => book.title);
     const systemPrompt = buildTutorSystemPrompt({
       grade: student.studentProfile.grade,
       language,
       subjectName,
+      verifiedSubjects,
+      availableBooks,
       mode: input.mode,
       citations: promptCitations,
     });

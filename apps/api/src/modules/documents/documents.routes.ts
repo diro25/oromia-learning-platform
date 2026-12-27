@@ -104,11 +104,15 @@ documentsRouter.post(
 
 documentsRouter.get("/", async (req, res, next) => {
   try {
+    const userId = req.auth!.userId;
     const subjectId = req.query.subjectId
       ? String(req.query.subjectId)
       : undefined;
     const documents = await prisma.learningDocument.findMany({
-      where: subjectId ? { subjectId } : undefined,
+      where: {
+        ...(subjectId ? { subjectId } : {}),
+        OR: [{ uploadedById: userId }, { subject: { isVerifiedOeb: true } }],
+      },
       orderBy: { createdAt: "desc" },
       include: {
         subject: true,
@@ -123,8 +127,14 @@ documentsRouter.get("/", async (req, res, next) => {
 
 documentsRouter.get("/:documentId", async (req, res, next) => {
   try {
-    const document = await prisma.learningDocument.findUnique({
-      where: { id: String(req.params.documentId) },
+    const document = await prisma.learningDocument.findFirst({
+      where: {
+        id: String(req.params.documentId),
+        OR: [
+          { uploadedById: req.auth!.userId },
+          { subject: { isVerifiedOeb: true } },
+        ],
+      },
       include: {
         subject: true,
         sections: { orderBy: { orderIndex: "asc" } },
@@ -140,10 +150,78 @@ documentsRouter.get("/:documentId", async (req, res, next) => {
   }
 });
 
+documentsRouter.post("/:documentId/sync-units", async (req, res, next) => {
+  try {
+    const document = await prisma.learningDocument.findFirst({
+      where: {
+        id: String(req.params.documentId),
+        status: "READY",
+        OR: [
+          { uploadedById: req.auth!.userId },
+          { subject: { isVerifiedOeb: true } },
+        ],
+      },
+      include: { sections: { orderBy: { orderIndex: "asc" } } },
+    });
+    if (!document) {
+      throw new AppError(404, "DOCUMENT_NOT_FOUND", "Ready document not found");
+    }
+
+    const sections = document.sections.slice(0, 20);
+    for (let index = 0; index < sections.length; index++) {
+      const heading = sections[index].heading.trim().slice(0, 200);
+      if (!heading) continue;
+      const unit = await prisma.curriculumUnit.upsert({
+        where: {
+          subjectId_unitNumber: {
+            subjectId: document.subjectId,
+            unitNumber: index + 1,
+          },
+        },
+        update: {
+          titleOm: heading,
+          titleEn: heading,
+          titleAm: heading,
+          sourceBookTitle: document.title.slice(0, 250),
+        },
+        create: {
+          subjectId: document.subjectId,
+          unitNumber: index + 1,
+          titleOm: heading,
+          titleEn: heading,
+          titleAm: heading,
+          sourceBookTitle: document.title.slice(0, 250),
+        },
+      });
+      await prisma.curriculumTopic.upsert({
+        where: { unitId_orderIndex: { unitId: unit.id, orderIndex: 1 } },
+        update: {
+          titleOm: heading,
+          titleEn: heading,
+          titleAm: heading,
+        },
+        create: {
+          unitId: unit.id,
+          orderIndex: 1,
+          titleOm: heading,
+          titleEn: heading,
+          titleAm: heading,
+        },
+      });
+    }
+    res.json({ syncedUnits: sections.length, subjectId: document.subjectId });
+  } catch (error) {
+    next(error);
+  }
+});
+
 documentsRouter.delete("/:documentId", async (req, res, next) => {
   try {
-    const document = await prisma.learningDocument.findUnique({
-      where: { id: String(req.params.documentId) },
+    const document = await prisma.learningDocument.findFirst({
+      where: {
+        id: String(req.params.documentId),
+        uploadedById: req.auth!.userId,
+      },
     });
     if (!document) {
       throw new AppError(404, "DOCUMENT_NOT_FOUND", "Document not found");

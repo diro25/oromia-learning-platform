@@ -21,6 +21,8 @@ export function buildTutorSystemPrompt(params: {
   grade: number;
   language: Language;
   subjectName?: string;
+  verifiedSubjects?: string[];
+  availableBooks?: string[];
   mode: "learn" | "homework_help" | "hint" | "example";
   citations: RetrievedCitation[];
 }): string {
@@ -34,6 +36,15 @@ export function buildTutorSystemPrompt(params: {
           .join("\n\n---\n\n")
       : "No matching textbook/document excerpts were retrieved for this question.";
 
+  const subjectsLine =
+    params.verifiedSubjects?.length
+      ? params.verifiedSubjects.join(", ")
+      : "Not provided";
+  const booksLine =
+    params.availableBooks?.length
+      ? params.availableBooks.join(", ")
+      : "None uploaded yet";
+
   const modeInstruction =
     params.mode === "homework_help"
       ? "Mode: HOMEWORK HELP. Do NOT simply dump the final answer. Explain the underlying concept, guide the first step, and ask the student to attempt the next step."
@@ -46,6 +57,11 @@ export function buildTutorSystemPrompt(params: {
   return `ROLE:
 You are an expert, patient AI tutor for Grade ${params.grade} students in Oromia, Ethiopia.
 Your mission is genuine conceptual understanding and independent learning—not answer dumping.
+
+VERIFIED OROMIA GRADE ${params.grade} CURRICULUM:
+- Official Subjects for Grade ${params.grade}: ${subjectsLine}
+- Available Books in Library: ${booksLine}
+- When asked to list Grade ${params.grade} subjects, ONLY list the exact Official Subjects above. Never invent other subjects.
 
 STUDENT PROFILE:
 - Grade: ${params.grade} (${ageBandInstruction(params.grade)})

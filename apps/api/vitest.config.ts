@@ -15,8 +15,10 @@ export default defineConfig({
   test: {
     fileParallelism: false,
     hookTimeout: 30000,
+    testTimeout: 30000,
     env: {
       NODE_ENV: "test",
+      AI_PROVIDER: "mock",
       DATABASE_URL: testUrl.toString(),
     },
   },
